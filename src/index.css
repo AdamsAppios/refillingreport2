@@ -1,0 +1,224 @@
+/* --- Buttons with guaranteed visible text --- */
+.btn {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.btn-primary {
+  background: #2563eb;    /* blue */
+  color: #fff;             /* white text always visible */
+}
+.btn-outline {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+}
+.btn-ghost {
+  background: #eef2f7;
+  color: #111827;
+}
+
+/* =========================
+   Sticky total (bottom-right)
+   ========================= */
+.sticky-total{
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0) + 12px);
+  z-index: 1000;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 26px rgba(15,23,42,.12);
+}
+.sticky-total__value{
+  font-weight: 900;
+  font-size: 18px;
+}
+/* breathing room so chip doesn’t cover last inputs */
+.sticky-total-spacer-bottom{ height: 80px; }
+
+/* =========================
+   Money Counter layout
+   ========================= */
+.mc-list{
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mc-row{
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.mc-label{ font-weight: 600; }
+
+/* one-row controls, no wrap */
+.mc-controls{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: visible;
+}
+
+/* buttons + input sizing */
+.step-btn,
+.mc-qty{ flex: 0 0 auto; }
+
+.step-btn{
+  min-width: 56px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line, #e5e7eb);
+  background: #fff;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(15,23,42,.06);
+  touch-action: manipulation; /* better taps on Android */
+}
+.step-btn:active{ transform: scale(0.98); }
+.step-btn--plus{
+  color: #065f46;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.step-btn--minus{
+  color: #7c2d12;
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.mc-qty{ position: relative; }
+.mc-qty input{
+  width: 120px;
+  height: 44px;
+}
+
+/* per-row subtotal text */
+.mc-sub{
+  min-width: 160px;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+/* =========================
+   Burst animation (+value / -value)
+   ========================= */
+.mc-burst{
+  position: absolute;
+  right: -12px;
+  top: -6px;
+  font-weight: 900;
+  pointer-events: none;
+  animation: mc-burst-float 600ms ease-out forwards;
+}
+.mc-burst--plus{ color: #059669; }   /* green */
+.mc-burst--minus{ color: #dc2626; }  /* red */
+
+@keyframes mc-burst-float{
+  0%   { transform: translateY(0) scale(1);   opacity: 0.0; }
+  15%  { opacity: 1; }
+  60%  { transform: translateY(-16px) scale(1.08); opacity: 1; }
+  100% { transform: translateY(-26px) scale(0.98); opacity: 0; }
+}
+
+/* =========================
+   Calc textarea (expandable but stable)
+   ========================= */
+.mc-calc{
+  width: 100%;
+  resize: vertical;       /* user can drag to expand */
+  overflow: hidden;       /* no scrollbars adding pixels */
+  white-space: pre;       /* line count stays stable */
+  line-height: 1.25;      /* consistent row height */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+               "Liberation Mono", "Courier New", monospace;
+}
+
+/* =========================
+   Responsive tweaks
+   ========================= */
+@media (max-width: 720px){
+  .mc-row{
+    grid-template-columns: 90px 1fr;
+    grid-auto-rows: auto;
+    gap: 8px 10px;
+  }
+  .mc-sub{
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  .step-btn{ min-width: 52px; height: 44px; }
+  .mc-qty input{ width: 110px; }
+}
+@media (max-width: 380px){
+  .step-btn{ min-width: 48px; height: 40px; }
+  .mc-qty input{ width: 110px; }
+}
+
+/* ===== Compact desktop-style tabs with sliding indicator ===== */
+.tabs {
+  --brand: #1d4ed8;                 /* blue accent (Pico + your palette) */
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* two tabs */
+  align-items: center;
+  gap: 0;
+  background: #f8fafc;              /* light grey track */
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 2px;                     /* shows the rounded track */
+  height: 40px;                     /* compact */
+  max-width: 520px;
+  margin: 8px auto 14px;            /* center it */
+}
+
+.tabs .tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  height: 100%;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;                  /* smaller text */
+  color: #334155;
+  cursor: pointer;
+  z-index: 1;                       /* keep above indicator */
+}
+.tabs .tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.tabs .tab[aria-selected="true"] {
+  color: white;                      /* selected sits on blue indicator */
+}
+
+/* sliding indicator */
+.tabs .indicator {
+  position: absolute;
+  inset: 2px auto 2px 2px;           /* top, left = 2px; bottom = 2px */
+  width: calc(50% - 2px);            /* half width of the bar */
+  background: var(--brand);
+  border-radius: 8px;
+  transition: transform .25s ease;   /* the slide animation */
+  will-change: transform;
+}
+
+/* move the blue pill to the right when Money tab is active */
+.tabs[data-active="money"] .indicator { transform: translateX(100%); }
+.tabs[data-active="report"] .indicator { transform: translateX(0%); }
+
+/* Make sure the area around tabs doesn’t get too tall on phones */
+@media (max-width: 480px) {
+  .tabs      { height: 36px; }
+  .tabs .tab { font-size: 13px; }
+}
