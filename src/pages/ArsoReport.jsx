@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import MoneyCounter from "./MoneyCounter";
+import CalcTab from "./CalcTab";
 // prices per unit
 const PRICES = {
   pickup: 15,
@@ -325,36 +326,38 @@ export default function ArsoReport() {
 
   return (
     <main>
-        {/* Tabs */}
-        <nav
-          className="tabs"
-          data-active={tab === "money" ? "money" : "report"}
-          role="tablist"
-          aria-label="Sections"
+      <nav className="tabs" data-active={tab} role="tablist" aria-label="Sections">
+        <div className="indicator" />
+        <button
+          type="button"
+          className="tab"
+          role="tab"
+          aria-selected={tab === "report"}
+          onClick={() => setTab("report")}
         >
-          <div className="indicator" />
-          <button
-            type="button"
-            className="tab"
-            role="tab"
-            aria-selected={tab === "report"}
-            onClick={() => setTab("report")}
-          >
-            Report
-          </button>
-          <button
-            type="button"
-            className="tab"
-            role="tab"
-            aria-selected={tab === "money"}
-            onClick={() => setTab("money")}
-          >
-            Money Counter
-          </button>
-        </nav>
-
-
-      {tab === "report" ? (
+          Report
+        </button>
+        <button
+          type="button"
+          className="tab"
+          role="tab"
+          aria-selected={tab === "money"}
+          onClick={() => setTab("money")}
+        >
+          Money Counter
+        </button>
+        <button
+          type="button"
+          className="tab"
+          role="tab"
+          aria-selected={tab === "calc"}
+          onClick={() => setTab("calc")}
+        >
+          Calculator
+        </button>
+      </nav>
+      
+      <section hidden={tab !== "report"}>
         <article>
           <h3>ARSO Report</h3>
 
@@ -596,11 +599,24 @@ export default function ArsoReport() {
             />
           </label>
         </article>
-      ) : (
+      </section>
+
+      <section hidden={tab !== "money"}>
         <article>
-          <MoneyCounter counts={moneyCounts} setCounts={setMoneyCounts} />
+          <MoneyCounter
+            counts={moneyCounts}
+            setCounts={setMoneyCounts}
+            visible={tab === "money"}    // <— add this
+          />
         </article>
-      )}
+      </section>
+
+
+      <section hidden={tab !== "calc"}>
+        <article>
+          <CalcTab />
+        </article>
+      </section>
   </main>
   );
 }

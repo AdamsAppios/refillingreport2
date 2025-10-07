@@ -6,13 +6,18 @@ const DENOMS = [1000, 500, 200, 100, 50, 20, 10, 5, 1];
 const fmt = (n) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(n || 0);
 
-export default function MoneyCounter({ counts, setCounts }) {
+export default function MoneyCounter({ counts, setCounts, visible = true }) {
   const calcRef = useRef(null);
   const prevLineCountRef = useRef(0);
 
   // ephemeral “+value / -value” effects per denom: { [denom]: { text, key, kind } }
   const [bursts, setBursts] = useState({});
 
+  
+  // add this effect:
+  useEffect(() => {
+    if (!visible) setBursts({});  // purge old bursts so nothing replays on show
+  }, [visible]);
   const showBurst = (denom, deltaSteps /* ±1 */) => {
     const valueDelta = denom * deltaSteps; // show actual money change
     const text = `${valueDelta > 0 ? "+" : ""}${fmt(valueDelta)}`;

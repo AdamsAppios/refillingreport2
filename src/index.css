@@ -164,23 +164,22 @@
   .mc-qty input{ width: 110px; }
 }
 
-/* ===== Compact desktop-style tabs with sliding indicator ===== */
+/* ===== Compact desktop-style tabs with sliding indicator (3 tabs) ===== */
 .tabs {
-  --brand: #1d4ed8;                 /* blue accent (Pico + your palette) */
+  --brand: #1d4ed8;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;   /* two tabs */
+  grid-template-columns: 1fr 1fr 1fr;     /* ← was 1fr 1fr */
   align-items: center;
   gap: 0;
-  background: #f8fafc;              /* light grey track */
+  background: #f8fafc;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  padding: 2px;                     /* shows the rounded track */
-  height: 40px;                     /* compact */
-  max-width: 520px;
-  margin: 8px auto 14px;            /* center it */
+  padding: 2px;
+  height: 40px;
+  max-width: 680px;
+  margin: 8px auto 14px;
 }
-
 .tabs .tab {
   appearance: none;
   background: transparent;
@@ -188,37 +187,89 @@
   height: 100%;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 14px;                  /* smaller text */
+  font-size: 14px;
   color: #334155;
   cursor: pointer;
-  z-index: 1;                       /* keep above indicator */
+  z-index: 1;
 }
 .tabs .tab:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 8px;
 }
-.tabs .tab[aria-selected="true"] {
-  color: white;                      /* selected sits on blue indicator */
-}
+.tabs .tab[aria-selected="true"] { color: #fff; }
 
-/* sliding indicator */
+/* sliding indicator (now 1/3 width and 3 positions) */
 .tabs .indicator {
   position: absolute;
-  inset: 2px auto 2px 2px;           /* top, left = 2px; bottom = 2px */
-  width: calc(50% - 2px);            /* half width of the bar */
+  inset: 2px auto 2px 2px;
+  width: calc(33.333% - 2px);             /* ← was 50% */
   background: var(--brand);
   border-radius: 8px;
-  transition: transform .25s ease;   /* the slide animation */
+  transition: transform .25s ease;
   will-change: transform;
 }
-
-/* move the blue pill to the right when Money tab is active */
-.tabs[data-active="money"] .indicator { transform: translateX(100%); }
 .tabs[data-active="report"] .indicator { transform: translateX(0%); }
+.tabs[data-active="money"]  .indicator { transform: translateX(100%); }
+.tabs[data-active="calc"]   .indicator { transform: translateX(200%); }
 
-/* Make sure the area around tabs doesn’t get too tall on phones */
 @media (max-width: 480px) {
-  .tabs      { height: 36px; }
+  .tabs { height: 36px; }
   .tabs .tab { font-size: 13px; }
+}
+
+/* ===== Calculator UI ===== */
+.calc-wrap { max-width: 560px; margin: 0 auto; }
+
+.calc-display {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 5;
+  padding: 6px 0 8px;
+}
+
+.calc-screen {
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: 700 22px/1.45 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+}
+
+.calc-preview {
+  margin: 6px 2px 10px;
+  color: #64748b;
+  font-weight: 700;
+  min-height: 32px;          /* reserve space even when empty */
+  display: flex;             /* vertically center the text */
+}
+
+.calc-grid { display: grid; gap: 10px; }
+
+.calc-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.calc-row:last-child { grid-template-columns: 1fr; } /* the "=" row */
+
+.calc-btn {
+  color: #0f172a;        /* near-black */
+  height: 56px;                      /* nice big tap target */
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #f8fafc;
+  font-weight: 800;
+  font-size: 18px;
+  touch-action: manipulation;         /* prevents double-tap zoom quirks */
+}
+.calc-btn.op      { background: #eef2ff; border-color: #c7d2fe; color: #0f172a}
+.calc-btn.primary { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+.calc-btn.danger  { background: #fee2e2; border-color: #fecaca;  color: #7f1d1d; }
+
+@media (max-width: 480px){
+  .calc-btn { height: 64px; font-size: 20px; }
+  .calc-preview { min-height: 28px; }  /* optional tweak for small screens */
 }
