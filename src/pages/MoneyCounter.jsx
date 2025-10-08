@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /* Denominations (PHP) */
 const DENOMS = [1000, 500, 200, 100, 50, 20, 10, 5, 1];
@@ -8,12 +8,14 @@ const fmt = (n) =>
 
 export default function MoneyCounter({ counts, setCounts, visible = true }) {
   const calcRef = useRef(null);
-  const prevLineCountRef = useRef(0);
 
   // ephemeral “+value / -value” effects per denom: { [denom]: { text, key, kind } }
   const [bursts, setBursts] = useState({});
 
-  
+  const blockFocus = (e) => { 
+    e.preventDefault();     // no focus, no scroll-into-view
+    e.stopPropagation();
+  };
   // add this effect:
   useEffect(() => {
     if (!visible) setBursts({});  // purge old bursts so nothing replays on show
@@ -60,18 +62,73 @@ export default function MoneyCounter({ counts, setCounts, visible = true }) {
   // IMPORTANT: define totalLines before the effect
   const totalLines = useMemo(() => lines.join("\n"), [lines]);
 
-  // Resize the textarea only when the number of lines changes (prevents scroll creep)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = calcRef.current;
     if (!el) return;
-    const count = totalLines.split("\n").length;
-    if (count !== prevLineCountRef.current) {
-      prevLineCountRef.current = count;
+
+    let mounted = true;
+
+    const recalc = () => {
+      if (!mounted) return;
+      // autosize and keep the first line visible
       el.style.overflow = "hidden";
       el.style.height = "auto";
-      el.style.height = el.scrollHeight + "px";
+      const h = el.scrollHeight;
+      el.style.height = (h < 64 ? 64 : h) + "px"; // never less than 64px
+      el.scrollTop = 0;
+    };
+
+    // run immediately
+    recalc();
+
+    // run again next/next frame – defeats BFCache/scroll restoration on refresh
+    const raf1 = requestAnimationFrame(recalc);
+    const raf2 = requestAnimationFrame(recalc);
+
+    // run after the current task and once more a bit later (fonts/layout settle)
+    const t1 = setTimeout(recalc, 0);
+    const t2 = setTimeout(recalc, 150);
+
+    // when web fonts finish loading, measure again
+    let cancelFonts = false;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelFonts) recalc();
+      });
     }
-  }, [totalLines]);
+
+    // some browsers only behave after these page lifecycle events
+    const onShow = () => recalc();
+    window.addEventListener("pageshow", onShow, { once: true });
+    window.addEventListener("load", onShow, { once: true });
+
+    return () => {
+      mounted = false;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      cancelFonts = true;
+      window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("load", onShow);
+    };
+  }, [totalLines, visible]);
+
+  useEffect(() => {
+    const handler = () => {
+    const el = calcRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+    el.scrollTop = 0;
+  };
+  window.addEventListener("load", handler, { once: true });
+  window.addEventListener("pageshow", handler, { once: true });
+  return () => {
+    window.removeEventListener("load", handler);
+    window.removeEventListener("pageshow", handler);
+  };
+  }, []);
 
   const clearAll = () => {
     const empty = DENOMS.reduce((a, d) => ((a[d] = ""), a), {});
@@ -118,7 +175,8 @@ export default function MoneyCounter({ counts, setCounts, visible = true }) {
                 <button
                   type="button"
                   className="step-btn step-btn--minus"
-                  onMouseDown={(e) => e.preventDefault()}  // don’t focus (prevents tiny scroll)
+                  onMouseDown={blockFocus}
+                  onTouchStart={blockFocus}
                   onClick={() => adjust(d, -1)}
                 >
                   −1
@@ -145,7 +203,8 @@ export default function MoneyCounter({ counts, setCounts, visible = true }) {
                 <button
                   type="button"
                   className="step-btn step-btn--plus"
-                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseDown={blockFocus}
+                  onTouchStart={blockFocus}
                   onClick={() => adjust(d, +1)}
                 >
                   +1

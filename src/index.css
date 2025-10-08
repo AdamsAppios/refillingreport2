@@ -100,6 +100,7 @@
 .mc-qty input{
   width: 120px;
   height: 44px;
+  touch-action: manipulation;   /* ← add this line */
 }
 
 /* per-row subtotal text */
@@ -134,13 +135,17 @@
    Calc textarea (expandable but stable)
    ========================= */
 .mc-calc{
+  box-sizing: border-box;  /* height includes padding/border */
+  min-height: 64px;        /* ~2 lines so it’s never cramped */
   width: 100%;
   resize: vertical;       /* user can drag to expand */
   overflow: hidden;       /* no scrollbars adding pixels */
   white-space: pre;       /* line count stays stable */
-  line-height: 1.25;      /* consistent row height */
+  line-height: 1.5;      /* consistent row height */
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
                "Liberation Mono", "Courier New", monospace;
+  overflow-anchor: none;       /* stop viewport jumps when height changes */
+  -webkit-tap-highlight-color: transparent;  /* nicer mobile taps */
 }
 
 /* =========================
