@@ -278,3 +278,34 @@
   .calc-btn { height: 64px; font-size: 20px; }
   .calc-preview { min-height: 28px; }  /* optional tweak for small screens */
 }
+
+
+/* Discounted Round Container customers */
+.disc-rc-list { display: grid; gap: 10px; }
+
+.disc-row {
+  display: grid;
+  grid-template-columns: 1.2fr .6fr .8fr auto; /* name, qty, unit, remove */
+  gap: 10px;
+  align-items: end;
+}
+
+.disc-actions { display: flex; align-items: center; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.icon-btn.danger { background: #fee2e2; border-color: #fecaca; color: #7f1d1d; }
+
+@media (max-width: 720px){
+  .disc-row { grid-template-columns: 1fr 1fr 1fr auto; } /* stacks nicely on phones */
+}

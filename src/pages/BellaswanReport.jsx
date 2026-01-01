@@ -148,6 +148,28 @@ export default function BellaSwanReport() {
   const [expenses, setExpenses] = useState("");
   const [cto, setCto] = useState("");
 
+
+  // discounted Round Container customers
+const [discRCs, setDiscRCs] = useState([{ name: "", qty: "", unit: "" }]);
+
+const addDisc = () => setDiscRCs((s) => [...s, { name: "", qty: "", unit: "" }]);
+const updateDisc = (i, field, value) =>
+  setDiscRCs((s) =>
+    s.map((r, idx) => (idx === i ? { ...r, [field]: field === "name" ? value : digits(value) } : r))
+  );
+const removeDisc = (i) =>
+  setDiscRCs((s) => (s.length > 1 ? s.filter((_, idx) => idx !== i) : [{ name: "", qty: "", unit: "" }]));
+
+const discQty = useMemo(
+  () => discRCs.reduce((t, r) => t + Number(r.qty || 0), 0),
+  [discRCs]
+);
+const discSales = useMemo(
+  () => discRCs.reduce((t, r) => t + Number(r.qty || 0) * Number(r.unit || 0), 0),
+  [discRCs]
+);
+
+
   /* Money Counter (persist across tab switches) */
   const [moneyCounts, setMoneyCounts] = useState({});
 
@@ -159,15 +181,14 @@ export default function BellaSwanReport() {
     );
 
     const netDealer = (Number(counts.dealer || 0) - Number(counts.less || 0)); // may be negative
-    const itemsSum = restSum + netDealer * PRICES.dealer;
-
+    const itemsSum = restSum + netDealer * PRICES.dealer + discSales; 
     const e = Math.round(sumExpenses(expenses));
     return {
       itemsSum: Math.round(itemsSum),
       expenses: e,
       ctoCalc: Math.max(0, Math.round(itemsSum - e)),
     };
-  }, [counts, expenses]);
+  }, [counts, expenses, discSales]);
 
   /* CTO diff */
   const diff = (() => {
@@ -187,7 +208,7 @@ export default function BellaSwanReport() {
 
   const soldPickup = Number(counts.pickup || 0);
   const soldDealer = Number(counts.dealer || 0)
-  const soldRoundContainer = Number(counts.roundcontainer || 0);
+  const soldRoundContainer = Number(counts.roundcontainer || 0) + discQty; // include discounted qty
   const shouldMatchCapseal = soldPickup + soldRoundContainer + soldDealer;
 
   let capsealStatus = null;
@@ -255,6 +276,14 @@ export default function BellaSwanReport() {
       if (q > 0) lines.push(`${label} ${q}x${PRICES[key]} = ${money(q * PRICES[key])}`);
     });
 
+    if (discQty > 0) {
+      lines.push("— Discounted Round Containers —");
+      discRCs.forEach(r => {
+        const q = Number(r.qty || 0), u = Number(r.unit || 0);
+        if (q > 0 && u > 0) lines.push(`${r.name || "Customer"} ${q}x${u} = ${money(q * u)}`);
+      });
+    }
+
     lines.push("");
     lines.push("Expenses:");
     if (expenses.trim()) lines.push(expenses.trim());
@@ -300,7 +329,10 @@ export default function BellaSwanReport() {
     extras,
     capsealText,
     roundText,
-    duty 
+    duty,
+    discQty,
+    discSales,
+    discRCs
   ]);
 
   const copySummary = async () => {
@@ -342,6 +374,7 @@ export default function BellaSwanReport() {
     setMeter("");
     setDateISO(todayPHISO());
     setDuty("");
+    setDiscRCs([{ name: "", qty: "", unit: "" }]); 
 
   };
 
@@ -447,26 +480,107 @@ export default function BellaSwanReport() {
               return <>Dealer {d} - Less {l} = {net} x 10 = {new Intl.NumberFormat().format(net * 10)}</>;
             })()}
           </div>
-          {/* Order fields (now includes Dealer on top) */}
-          {ORDER_FIELDS.map(({ key, label }) => (
-            <div className="grid" key={key} style={{ alignItems: "end" }}>
-              <label>
-                {label}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={counts[key]}
-                  onChange={(e) =>
-                    setCounts((s) => ({ ...s, [key]: digits(e.target.value) }))
-                  }
-                />
-              </label>
-              <div style={{ alignSelf: "center" }}>
-                <Status count={counts[key]} price={PRICES[key]} />
+
+      {/* 4a) render all items except roundcontainer first */}
+      {ORDER_FIELDS.filter(f => f.key !== "roundcontainer").map(({ key, label }) => (
+        <div className="grid" key={key} style={{ alignItems: "end" }}>
+          <label>
+            {label}
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={counts[key]}
+              onChange={(e) => setCounts(s => ({ ...s, [key]: digits(e.target.value) }))}
+            />
+          </label>
+          <div style={{ alignSelf: "center" }}>
+            <Status count={counts[key]} price={PRICES[key]} />
+          </div>
+        </div>
+      ))}
+
+      {/* 4b) the Round Container row */}
+      <div className="grid" style={{ alignItems: "end" }}>
+        <label>
+          Round Container
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={counts.roundcontainer}
+            onChange={(e) => setCounts(s => ({ ...s, roundcontainer: digits(e.target.value) }))}
+          />
+        </label>
+        <div style={{ alignSelf: "center" }}>
+          <Status count={counts.roundcontainer} price={PRICES.roundcontainer} />
+        </div>
+      </div>
+
+      {/* 4c) Discounted customers block — TEMPORARILY DISABLED */}
+      {false && (
+        <>
+          <h4 style={{ marginTop: 12 }}>
+            Discounted Round Container Customers (optional)
+          </h4>
+          <div className="disc-rc-list">
+            {discRCs.map((r, i) => (
+              <div className="disc-row" key={i}>
+                <label>
+                  Dealer / Customer
+                  <input
+                    type="text"
+                    placeholder="Name"
+                    value={r.name}
+                    onChange={(e) => updateDisc(i, "name", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Qty
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={r.qty}
+                    onChange={(e) => updateDisc(i, "qty", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Unit ₱
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={r.unit}
+                    onChange={(e) => updateDisc(i, "unit", e.target.value)}
+                  />
+                </label>
+                <div className="disc-actions">
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    onClick={() => removeDisc(i)}
+                    aria-label="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
+            ))}
+
+            <button type="button" className="btn btn-outline" onClick={addDisc}>
+              + Add discounted customer
+            </button>
+
+            <div className="help" style={{ marginTop: 6 }}>
+              {discQty > 0 && (
+                <>Discounted RC total: {discQty} pcs = ₱{money(discSales)}</>
+              )}
             </div>
-          ))}
+          </div>
+        </>
+      )}
+
 
           {/* Expenses */}
           <label>Expenses</label>
@@ -544,7 +658,10 @@ export default function BellaSwanReport() {
             }
             status={(() => {
               const used = Math.max(0, (Number(extras.capsealBegin||0) - Number(extras.capsealEnd||0)));
-              const should = Number(counts.pickup||0) + Number(counts.roundcontainer||0) + Number(counts.dealer||0);
+              const should = Number(counts.pickup||0)
+                + Number(counts.roundcontainer||0)
+                + discQty                                // include discounted qty here
+                + Number(counts.dealer||0);              
               if (used || should) {
                 if (used > should) return <Pill kind="short">short by {money(used - should)}</Pill>;
                 if (used < should) return <Pill kind="over">over by {money(should - used)}</Pill>;
@@ -615,8 +732,9 @@ export default function BellaSwanReport() {
               </label>
             }
             status={(() => {
-              const diff = Math.max(0, (Number(extras.roundBegin||0) - Number(extras.roundEnd||0)));
-              const sold = Number(counts.roundcontainer||0);
+              const diff = Math.max(0, Number(extras.roundBegin || 0) - Number(extras.roundEnd || 0));
+              const sold = Number(counts.roundcontainer || 0) + discQty;  // include discounted qty
+ 
               if (diff || sold) {
                 if (diff > sold) return <Pill kind="short">short by {money(diff - sold)}</Pill>;
                 if (diff < sold) return <Pill kind="over">over by {money(sold - diff)}</Pill>;
